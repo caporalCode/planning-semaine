@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon emploi du temps pour toi ❤️</title>
+<style>
+  :root {
+    --free: linear-gradient(90deg, #10b981, #34d399);
+    --work: linear-gradient(90deg, #6366f1, #8b5cf6);
+    --morning: linear-gradient(90deg, #fbbf24, #f59e0b);
+    --transport: linear-gradient(90deg, #94a3b8, #64748b);
+    --special: linear-gradient(90deg, #ec4899, #f43f5e);
+    --duolingo: #10b981;
+    --shower: #a78bfa;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 32px 24px;
+    font-family: 'Segoe UI', Roboto, -apple-system, sans-serif;
+    background: linear-gradient(180deg, #fdf2f8 0%, #fef3c7 100%);
+    color: #1e293b;
+    min-height: 100vh;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 32px; }
+  header h1 { font-size: 32px; font-weight: 700; margin: 0 0 8px; }
+  header p { font-size: 15px; color: #64748b; margin: 0; }
+
+  .card {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    padding: 28px 32px;
+    margin-bottom: 32px;
+  }
+  .card h2 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  .card .subtitle { font-size: 13px; color: #64748b; margin: 0 0 24px; }
+
+  /* ==== Timeline (shared) ==== */
+  .timeline {
+    position: relative;
+    height: 44px;
+    background: #f1f5f9;
+    border-radius: 8px;
+    margin: 24px 0 12px;
+  }
+  .timeline .block {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    padding: 0 6px;
+  }
+  .hours {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #94a3b8;
+    padding: 0 0 4px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 2px;
+  }
+  .hours span { flex: 1; text-align: center; }
+  .hours span:first-child { text-align: left; }
+  .hours span:last-child { text-align: right; }
+
+  /* Typical day blocks, %-based — day = 6h to 6h next day (24h) */
+  /* 1h = 100/24 ≈ 4.1667% */
+
+  .typical .legend {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 32px;
+    font-size: 13px;
+    color: #334155;
+    margin-top: 16px;
+  }
+  .typical .legend .item { display: flex; align-items: center; gap: 8px; }
+  .typical .legend .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .typical .notes { margin-top: 20px; font-size: 12px; color: #475569; line-height: 1.7; }
+  .typical .notes .tag { font-weight: 700; color: #ec4899; }
+
+  /* ==== Week layout ==== */
+  .week-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: #334155;
+  }
+  .week-legend .item { display: flex; align-items: center; gap: 8px; }
+  .week-legend .swatch { width: 20px; height: 14px; border-radius: 3px; }
+
+  .day {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 16px;
+    align-items: center;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .day.weekend { background: #fdf4ff; }
+  .day .label strong { display: block; font-size: 14px; font-weight: 700; }
+  .day.weekend .label strong { color: #a21caf; }
+  .day .label span { display: block; font-size: 11px; color: #64748b; line-height: 1.3; margin-top: 3px; }
+
+  .day .track {
+    position: relative;
+  }
+  .day .track .hours { margin-bottom: 6px; }
+  .day .track .timeline { margin: 0; }
+
+  .summary {
+    margin-top: 20px;
+    font-size: 13px;
+    color: #475569;
+    padding: 12px 16px;
+    background: #ecfdf5;
+    border-left: 4px solid #10b981;
+    border-radius: 6px;
+  }
+  .summary strong { color: #10b981; }
+
+  @media (max-width: 720px) {
+    body { padding: 16px 10px; }
+    .card { padding: 20px 16px; }
+    .day { grid-template-columns: 90px 1fr; gap: 10px; padding: 10px 12px; }
+    .day .label strong { font-size: 12px; }
+    .day .label span { font-size: 10px; }
+    .timeline .block { font-size: 10px; padding: 0 3px; }
+    .typical .legend { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Mon emploi du temps pour toi ❤️</h1>
+    <p>Une journée typique + la semaine prochaine (20 – 26 avril 2026)</p>
+  </header>
+
+  <!-- ============ TYPICAL DAY ============ -->
+  <section class="card typical">
+    <h2>☀️ Ma journée typique</h2>
+    <p class="subtitle">Du lundi au vendredi — un rythme bien à moi</p>
+
+    <div class="hours">
+      <span>6h</span><span>8h</span><span>10h</span><span>12h</span><span>14h</span>
+      <span>16h</span><span>18h</span><span>20h</span><span>22h</span><span>0h</span><span>2h</span>
+    </div>
+    <!-- 20h span (6h → 2h next day) = 100%. 1h = 5%. -->
+    <div class="timeline">
+      <div class="block" style="left: 2.5%; width: 2.5%; background: var(--morning);">📖</div>
+      <div class="block" style="left: 5%; width: 1.67%; background: var(--duolingo);">🦉</div>
+      <div class="block" style="left: 6.67%; width: 3.33%; background: var(--shower);">🚿</div>
+      <div class="block" style="left: 10%; width: 5%; background: var(--transport);">🚕 taxi</div>
+      <div class="block" style="left: 15%; width: 15%; background: var(--work);">réunions &amp; équipe</div>
+      <div class="block" style="left: 30%; width: 20%; background: var(--free); font-weight:700;">🍽️ pause libre</div>
+      <div class="block" style="left: 50%; width: 30%; background: var(--work);">code · design · clients</div>
+      <div class="block" style="left: 80%; width: 20%; background: var(--work); opacity: 0.6;">soirée au bureau (si je dors là-bas)</div>
+    </div>
+
+    <div class="legend">
+      <div class="item"><span class="dot" style="background:#f59e0b"></span><span><b>6h30</b> — Réveil + 10 à 15 pages des <i>4 Accords Toltèques</i></span></div>
+      <div class="item"><span class="dot" style="background:#6366f1"></span><span><b>9h – 12h</b> — Réunions, points équipe, code</span></div>
+      <div class="item"><span class="dot" style="background:#10b981"></span><span><b>7h00</b> — 15 à 20 min de Duolingo 🦉</span></div>
+      <div class="item"><span class="dot" style="background:#34d399"></span><span><b>12h – 16h</b> — Fenêtre de pause (1 à 2h) 💚</span></div>
+      <div class="item"><span class="dot" style="background:#a78bfa"></span><span><b>7h20</b> — Douche + je pense aux priorités ConOp</span></div>
+      <div class="item"><span class="dot" style="background:#8b5cf6"></span><span><b>16h – 22h</b> — Code, design, clients, partenaires</span></div>
+      <div class="item"><span class="dot" style="background:#64748b"></span><span><b>8h00</b> — Taxi pour le bureau (30 à 45 min)</span></div>
+      <div class="item"><span class="dot" style="background:#8b5cf6;opacity:0.6"></span><span><b>jusqu'à 2h</b> — Les soirs où je dors au bureau 🌙</span></div>
+    </div>
+
+    <div class="notes">
+      <div>📌 <span class="tag">Lundi</span> = spécial : réunion de cadrage 10h – 12h puis planning → <b>dispo à partir de 16h</b></div>
+      <div>📌 <span class="tag">Samedi &amp; Dimanche</span> = plus de liberté, mais je passe au bureau si je n'y ai pas dormi</div>
+    </div>
+  </section>
+
+  <!-- ============ NEXT WEEK ============ -->
+  <section class="card">
+    <h2>📅 La semaine prochaine — 20 au 26 avril</h2>
+    <p class="subtitle">Formation Remondata au MINFI du mardi au vendredi (10h – 16h, horaires pays 😅)</p>
+
+    <div class="week-legend">
+      <div class="item"><span class="swatch" style="background: var(--special)"></span>Événement spécial</div>
+      <div class="item"><span class="swatch" style="background: var(--work)"></span>Travail / bureau</div>
+      <div class="item"><span class="swatch" style="background: var(--transport)"></span>Routine matin + taxi</div>
+      <div class="item"><span class="swatch" style="background: var(--free)"></span>⭐ Libre pour toi</div>
+    </div>
+
+    <!--
+      Each day: 24h span = 100%. 1h ≈ 4.1667%.
+      Routine 6h30 – 9h: left=2.08%, width=10.42% (2.5h)
+    -->
+
+    <!-- Monday: sortie client -->
+    <div class="day">
+      <div class="label"><strong>Lundi 20</strong><span>Sortie client<br>(autre logiciel)</span></div>
+      <div class="track">
+        <div class="hours">
+          <span>6h</span><span>8h</span><span>10h</span><span>12h</span><span>14h</span>
+          <span>16h</span><span>18h</span><span>20h</span><span>22h</span><span>0h</span><span>2h</span>
+        </div>
+        <div class="timeline">
+          <div class="block" style="left: 2.5%; width: 12.5%; background: var(--transport);">🚕 routine</div>
+          <div class="block" style="left: 15%; width: 35%; background: var(--special);">🚗 Sortie client · 9h – 16h</div>
+          <div class="block" style="left: 50%; width: 12.5%; background: var(--free); font-weight: 700;">⭐ 16h – 18h30</div>
+          <div class="block" style="left: 62.5%; width: 17.5%; background: var(--work);">bureau · 18h30 – 22h</div>
+          <div class="block" style="left: 80%; width: 20%; background: var(--work); opacity: 0.55;">si dors au bureau</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tuesday -->
+    <div class="day">
+      <div class="label"><strong>Mardi 21</strong><span>Formation MINFI<br>Remondata</span></div>
+      <div class="track">
+        <div class="hours">
+          <span>6h</span><span>8h</span><span>10h</span><span>12h</span><span>14h</span>
+          <span>16h</span><span>18h</span><span>20h</span><span>22h</span><span>0h</span><span>2h</span>
+        </div>
+        <div class="timeline">
+          <div class="block" style="left: 2.5%; width: 12.5%; background: var(--transport);">🚕 routine</div>
+          <div class="block" style="left: 20%; width: 30%; background: var(--special);">🎓 Formation MINFI · 10h – 16h</div>
+          <div class="block" style="left: 50%; width: 30%; background: var(--work);">bureau · débrief formation</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wednesday -->
+    <div class="day">
+      <div class="label"><strong>Mercredi 22</strong><span>Formation MINFI<br>Remondata</span></div>
+      <div class="track">
+        <div class="hours">
+          <span>6h</span><span>8h</span><span>10h</span><span>12h</span><span>14h</span>
+          <span>16h</span><span>18h</span><span>20h</span><span>22h</span><span>0h</span><span>2h</span>
+        </div>
+        <div class="timeline">
+          <div class="block" style="left: 2.5%; width: 12.5%; background: var(--transport);">🚕 routine</div>
+          <div class="block" style="left: 20%; width: 30%; background: var(--special);">🎓 Formation MINFI · 10h – 16h</div>
+          <div class="block" style="left: 50%; width: 30%; background: var(--work);">bureau · suivi équipe</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thursday -->
+    <div class="day">
+      <div class="label"><strong>Jeudi 23</strong><span>Formation MINFI<br>Remondata</span></div>
+      <div class="track">
+        <div class="hours">
+          <span>6h</span><span>8h</span><span>10h</span><span>12h</span><span>14h</span>
+          <span>16h</span><span>18h</span><span>20h</span><span>22h</span><span>0h</span><span>2h</span>
+        </div>
+        <div class="timeline">
+          <div class="block" style="left: 2.5%; width: 12.5%; background: var(--transport);">🚕 routine</div>
+          <div class="block" style="left: 20%; width: 30%; background: var(--special);">🎓 Formation MINFI · 10h – 16h</div>
+          <div class="block" style="left: 50%; width: 30%; background: var(--work);">bureau · suivi équipe</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Friday -->
+    <div class="day">
+      <div class="label"><strong>Vendredi 24</strong><span>Dernier jour<br>formation MINFI</span></div>
+      <div class="track">
+        <div class="hours">
+          <span>6h</span><span>8h</span><span>10h</span><span>12h</span><span>14h</span>
+          <span>16h</span><span>18h</span><span>20h</span><span>22h</span><span>0h</span><span>2h</span>
+        </div>
+        <div class="timeline">
+          <div class="block" style="left: 2.5%; width: 12.5%; background: var(--transport);">🚕 routine</div>
+          <div class="block" style="left: 20%; width: 30%; background: var(--special);">🎓 Formation MINFI · 10h – 16h</div>
+          <div class="block" style="left: 50%; width: 20%; background: var(--free); font-weight: 700;">⭐ Libre 16h – 20h</div>
+          <div class="block" style="left: 70%; width: 10%; background: var(--work);">bureau</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saturday -->
+    <div class="day weekend">
+      <div class="label"><strong>Samedi 25</strong><span>Matinée pour toi<br>puis bureau</span></div>
+      <div class="track">
+        <div class="hours">
+          <span>6h</span><span>8h</span><span>10h</span><span>12h</span><span>14h</span>
+          <span>16h</span><span>18h</span><span>20h</span><span>22h</span><span>0h</span><span>2h</span>
+        </div>
+        <div class="timeline">
+          <div class="block" style="left: 0%; width: 35%; background: var(--free); font-weight: 700;">⭐ Libre 6h – 13h (matinée)</div>
+          <div class="block" style="left: 35%; width: 45%; background: var(--work);">bureau · 13h – 22h</div>
+          <div class="block" style="left: 80%; width: 20%; background: var(--work); opacity: 0.55;">si dors au bureau · jusqu'à 2h</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sunday -->
+    <div class="day weekend">
+      <div class="label"><strong>Dimanche 26</strong><span>Matinée pour toi 💕<br>puis bureau</span></div>
+      <div class="track">
+        <div class="hours">
+          <span>6h</span><span>8h</span><span>10h</span><span>12h</span><span>14h</span>
+          <span>16h</span><span>18h</span><span>20h</span><span>22h</span><span>0h</span><span>2h</span>
+        </div>
+        <div class="timeline">
+          <div class="block" style="left: 0%; width: 35%; background: var(--free); font-weight: 700;">⭐ Libre 6h – 13h (matinée)</div>
+          <div class="block" style="left: 35%; width: 45%; background: var(--work);">bureau · 13h – 22h</div>
+          <div class="block" style="left: 80%; width: 20%; background: var(--work); opacity: 0.55;">si dors au bureau · jusqu'à 2h</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <strong>⭐ Mes meilleures fenêtres pour toi :</strong> lundi 16h – 18h30, vendredi 16h – 20h, et les <b>matinées du week-end (jusqu'à 13h)</b> 💚 — et les soirs où je rentre à la maison après 22h.
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
